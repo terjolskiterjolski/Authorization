@@ -65,9 +65,8 @@ string? productPhotosDirectory = builder.Configuration["ProductPhotos:Directory"
 if (!string.IsNullOrWhiteSpace(productPhotosDirectory))
 {
     string photosPath = Path.GetFullPath(productPhotosDirectory, app.Environment.ContentRootPath);
-    if (!Directory.Exists(photosPath))
-        throw new DirectoryNotFoundException($"Product photo directory does not exist: {photosPath}");
-
+    if (Directory.Exists(photosPath))
+    {
     var photosProvider = new PhysicalFileProvider(photosPath);
     app.Lifetime.ApplicationStopped.Register(photosProvider.Dispose);
     app.UseStaticFiles(new StaticFileOptions
@@ -76,6 +75,11 @@ if (!string.IsNullOrWhiteSpace(productPhotosDirectory))
         RequestPath = "/uploads/products",
         OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"
     });
+    }
+    else
+    {
+        app.Logger.LogWarning("Product photo directory is unavailable: {PhotosPath}", photosPath);
+    }
 }
 app.UseStaticFiles(new StaticFileOptions
 {
